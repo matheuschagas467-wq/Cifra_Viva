@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1b1712" />
+  <meta name="description" content="Cifra Viva — reconhecimento de acordes em tempo real, direto do navegador." />
+  <title>Cifra Viva — reconhecimento de acordes em tempo real</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="eyebrow">ouvido harmônico ao vivo</div>
+      <h1 class="title">Cifra Viva</h1>
+      <p class="subtitle">
+        Toque perto do microfone. O sistema escuta os acordes e vai montando a cifra sozinho.
+      </p>
+    </header>
+
+    <main class="stage">
+      <section class="rosette-panel">
+        <div class="rosette-wrap">
+          <canvas id="rosette" width="420" height="420" role="img" aria-label="Visualizador de energia harmônica por classe de nota"></canvas>
+          <div class="chord-readout">
+            <span id="chordName" class="chord-name" aria-live="polite" aria-atomic="true">—</span>
+            <span id="chordConfidence" class="chord-confidence"></span>
+          </div>
+        </div>
+
+        <div class="status-row">
+          <span id="recIndicator" class="rec-indicator" hidden>
+            <span class="rec-dot"></span> AO VIVO
+          </span>
+          <p id="statusText" class="status-text" aria-live="polite">
+            Parado. Clique em "Iniciar captação" para começar.
+          </p>
+        </div>
+
+        <div id="levelMeterWrap" class="level-meter-wrap" hidden>
+          <div class="level-meter-track">
+            <div id="levelMeterFill" class="level-meter-fill"></div>
+          </div>
+          <span class="level-meter-label">nível do microfone</span>
+        </div>
+      </section>
+
+      <section class="control-panel">
+        <div class="control-panel-top">
+          <button id="startBtn" class="btn btn-primary btn-icon-text">
+            <span class="btn-icon"></span>
+            <span class="btn-text">Iniciar captação</span>
+          </button>
+          <button id="settingsBtn" class="btn btn-square" aria-label="Configurações de detecção" title="Configurações">
+            <span class="btn-icon"></span>
+          </button>
+        </div>
+
+        <p class="control-footnote">
+          Acordes com mais notas (9ª, 11ª, 13ª) exigem um dedilhado limpo e um microfone
+          relativamente próximo — ruído de fundo e instrumentos misturados reduzem a precisão.
+        </p>
+      </section>
+    </main>
+
+    <section class="upload-panel">
+      <div class="upload-header">
+        <h2>Ou envie um arquivo de áudio</h2>
+        <p>Analisa a música inteira de uma vez e monta a cifra completa, com o tempo de cada acorde.</p>
+      </div>
+
+      <div class="upload-row">
+        <label for="audioFileInput" class="file-input-label">
+          <span class="btn-icon"></span>
+          <span id="fileNameDisplay">Escolher arquivo (.mp3, .wav, .m4a...)</span>
+          <input type="file" id="audioFileInput" accept="audio/*" />
+        </label>
+        <button id="analyzeFileBtn" class="btn btn-primary btn-inline btn-icon-text">
+          <span class="btn-icon"></span>
+          <span class="btn-text">Analisar arquivo</span>
+        </button>
+      </div>
+
+      <div id="progressBarWrap" class="progress-bar-wrap">
+        <div class="progress-bar">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <p id="fileStatusText" class="status-text" aria-live="polite">Nenhum arquivo selecionado.</p>
+    </section>
+
+    <section class="cifra-section">
+      <div class="cifra-header">
+        <h2>Cifra desta sessão</h2>
+        <div class="cifra-actions">
+          <button id="saveSessionBtn" class="btn btn-ghost btn-icon-text">
+            <span class="btn-icon"></span><span class="btn-text">Salvar sessão</span>
+          </button>
+          <button id="copyBtn" class="btn btn-ghost btn-icon-text">
+            <span class="btn-icon"></span><span class="btn-text">Copiar cifra</span>
+          </button>
+          <button id="copyTimelineBtn" class="btn btn-ghost btn-icon-text">
+            <span class="btn-icon"></span><span class="btn-text">Copiar com tempo</span>
+          </button>
+          <button id="downloadBtn" class="btn btn-ghost btn-icon-text">
+            <span class="btn-icon"></span><span class="btn-text">Baixar .txt</span>
+          </button>
+          <button id="clearBtn" class="btn btn-ghost btn-danger btn-icon-text">
+            <span class="btn-icon"></span><span class="btn-text">Limpar</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="saveSessionRow" class="save-session-row" hidden>
+        <input
+          id="sessionNameInput"
+          type="text"
+          maxlength="60"
+          placeholder="Nome da sessão (ex: Ensaio de quinta)"
+          class="session-name-input"
+        />
+        <button id="confirmSaveBtn" class="btn btn-primary btn-inline">Confirmar</button>
+        <button id="cancelSaveBtn" class="btn btn-ghost btn-inline">Cancelar</button>
+      </div>
+
+      <div id="cifraList" class="cifra-strip">
+        <span class="cifra-empty">Os acordes detectados vão aparecer aqui.</span>
+      </div>
+    </section>
+
+    <section class="history-section">
+      <div class="history-header">
+        <h2>Sessões salvas</h2>
+        <span class="history-count" id="historyCount"></span>
+      </div>
+      <div id="historyList" class="history-list">
+        <p class="history-empty">Nenhuma sessão salva ainda. Toque, analise e clique em "Salvar sessão".</p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>
+        Detecção por análise espectral (chroma / classes de altura) e correspondência de
+        modelos harmônicos — roda inteiramente no navegador, nenhum áudio sai do seu dispositivo.
+      </p>
+    </footer>
+  </div>
+
+  <!-- Modal de configurações -->
+  <div id="settingsModal" class="modal-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-header">
+        <h2 id="settingsTitle">Configurações de detecção</h2>
+        <button id="closeSettingsBtn" class="btn btn-square btn-ghost" aria-label="Fechar">
+          <span class="btn-icon"></span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="control-row">
+          <label for="levelSelect">Vocabulário de acordes</label>
+          <select id="levelSelect">
+            <option value="1">Básico (maior / menor)</option>
+            <option value="2">Intermediário (+ sus, dim, 6, 7)</option>
+            <option value="3" selected>Completo (+ 9ª, 11ª, 13ª, slash)</option>
+          </select>
+        </div>
+
+        <div class="control-row">
+          <label for="sensitivitySlider">
+            Sensibilidade <span id="sensitivityValue" class="control-value">50%</span>
+          </label>
+          <input id="sensitivitySlider" type="range" min="0" max="1" step="0.05" value="0.5" />
+          <p class="control-hint">
+            Mais alta: reconhece acordes complexos com mais facilidade, mas erra mais fácil
+            entre acordes parecidos. Mais baixa: prefere a leitura mais simples do que está soando.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/toast.js"></script>
+  <script src="js/session-store.js"></script>
+  <script src="js/chord-library.js"></script>
+  <script src="js/chroma-utils.js"></script>
+  <script src="js/fft.js"></script>
+  <script src="js/audio-engine.js"></script>
+  <script src="js/file-analyzer.js"></script>
+  <script src="js/chord-detector.js"></script>
+  <script src="js/cifra-engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
